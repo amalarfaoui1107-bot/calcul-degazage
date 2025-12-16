@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcul de Colonne de Dégazage</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js pour les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Calcul de Colonne de Dégazage</h1>
+            <p class="subtitle">Modélisation du dégazage dans une colonne verticale</p>
+        </header>
+        
+        <div class="model-selector">
+            <button class="model-tab active" data-model="homogeneous">Modèle Homogène</button>
+            <button class="model-tab" data-model="lm">Modèle Lockhart-Martinelli</button>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <h2>Données d'Entrée</h2>
+                
+                <div class="model-description" id="homogeneous-description">
+                    <h3>Modèle Homogène</h3>
+                    <p>Ce modèle considère l'écoulement comme un mélange homogène.</p>
+                </div>
+                
+                <div class="model-description hidden" id="lm-description">
+                    <h3>Modèle Lockhart-Martinelli</h3>
+                    <p>Ce modèle sépare les contributions des phases.</p>
+                </div>
+                
+                <div class="input-group">
+                    <label for="diameter">Diamètre de la colonne (D)</label>
+                    <input type="number" id="diameter" value="150">
+                    <span class="unit">mm</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="length">Longueur de la colonne (L)</label>
+                    <input type="number" id="length" value="10">
+                    <span class="unit">m</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="rhoL">Densité du liquide (ρL)</label>
+                    <input type="number" id="rhoL" value="1000">
+                    <span class="unit">kg/m³</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="muL">Viscosité du liquide (μL)</label>
+                    <input type="number" id="muL" step="0.0001" value="0.001">
+                    <span class="unit">Pa·s</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="QL">Débit liquide (QL)</label>
+                    <input type="number" id="QL" value="200">
+                    <span class="unit">m³/h</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="QG">Débit gaz (QG)</label>
+                    <input type="number" id="QG" value="50">
+                    <span class="unit">m³/h</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="pressure">Pression d'entrée</label>
+                    <input type="number" id="pressure" value="5">
+                    <span class="unit">bar</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="temperature">Température (T)</label>
+                    <input type="number" id="temperature" value="20">
+                    <span class="unit">°C</span>
+                </div>
+                <!-- Après le champ température -->
+<div class="input-group">
+    <label for="MCO2">Masse molaire CO₂</label>
+    <input type="number" id="MCO2" value="44">
+    <span class="unit">g/mol</span>
+</div>
+
+<div class="input-group">
+    <label for="henry">Constante de Henry</label>
+    <input type="number" id="henry" step="0.0001" value="0.0345">
+    <span class="unit">mol/L/bar</span>
+</div>
+
+<!-- Pour le modèle LM uniquement -->
+<div id="lm-specific-inputs" class="hidden">
+    <div class="input-group">
+        <label for="muG">Viscosité du gaz (μG)</label>
+        <input type="number" id="muG" step="1e-7" value="0.0000148">
+        <span class="unit">Pa·s</span>
+    </div>
+    
+    <div class="input-group">
+        <label for="constantC">Constante C</label>
+        <input type="number" id="constantC" value="20">
+        <span class="unit">sans unité</span>
+    </div>
+</div>
+                <div class="buttons">
+                    <button class="btn-calculate" id="calculate-btn">Calculer</button>
+                    <button class="btn-reset" id="reset-btn">Réinitialiser</button>
+                </div>
+            </div>
+            
+            <!-- Section des résultats -->
+<div class="results-section">
+    <h2>Résultats</h2>
+    
+    <!-- Résumé -->
+    <div class="results-summary" id="results-summary">
+        <!-- Résumé calculé -->
+    </div>
+    
+    <!-- Onglets pour graphiques -->
+    <div class="graph-tabs">
+    <button class="graph-tab active" data-graph="pressure">Pression</button>
+    <button class="graph-tab" data-graph="flow">Débits</button>
+    <button class="graph-tab" data-graph="density">Densités</button>
+    <button class="graph-tab" data-graph="co2">CO₂</button>
+</div>
+    
+    <!-- Conteneur des graphiques -->
+<div class="graph-container">
+    <canvas id="pressureChart"></canvas>
+    <canvas id="flowChart" class="hidden"></canvas>
+    <canvas id="densityChart" class="hidden"></canvas>
+    <canvas id="co2Chart" class="hidden"></canvas>
+</div>
+    
+    <!-- Tableau de résultats -->
+    <div class="table-container">
+        <h3>Résultats détaillés par tronçon</h3>
+        <table id="results-table">
+            <thead>
+                <tr>
+                    <th>Tronçon</th>
+                    <th>z (m)</th>
+                    <th>P (bar)</th>
+                    <th>QG (m³/h)</th>
+                    <th>ρg (kg/m³)</th>
+                    <th>ΔP (bar)</th>
+                    <th>C CO₂</th>
+                </tr>
+            </thead>
+            <tbody id="results-table-body">
+                <!-- Les données seront insérées ici -->
+            </tbody>
+        </table>
+    </div>
+</div>
+        </div>
+        
+        <footer>
+            <p>Application de calcul pour colonne de dégazage</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
